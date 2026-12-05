@@ -98,6 +98,11 @@ class TestParseRating(unittest.TestCase):
         self.assertIsNone(doctor.parse_rating("six"))
         self.assertIsNone(doctor.parse_rating(""))
 
+    def test_non_finite_ratings(self):
+        for text in ("nan", "NaN", "inf", "-inf", "Infinity", "1e309"):
+            with self.subTest(text=text):
+                self.assertIsNone(doctor.parse_rating(text))
+
     def test_whitespace(self):
         self.assertEqual(doctor.parse_rating(" 4 "), 4)
 
@@ -663,6 +668,38 @@ class TestVerifiedPurchase(unittest.TestCase):
     def test_missing_verified_column_is_unverified(self):
         report = self.report('review_id,product_id,rating,date,status\n1,p,1,2026-11-17,approved\n')
         self.assertEqual(report['per_product'][0]['verified_unreplied_negatives'], 0)
+
+
+class TestNonFiniteRatingCli(unittest.TestCase):
+    def test_invalid_ratings_preserve_report_and_later_rows(self):
+        for rating in ("nan", "inf", "-inf", "1e309"):
+            for json_output in (False, True):
+                with self.subTest(rating=rating, json_output=json_output):
+                    with tempfile.TemporaryDirectory() as directory:
+                        path = write_csv(
+                            HEADER + row(review_id="bad", rating=rating)
+                            + row(review_id="good", rating="4"), directory)
+                        args = [path, "--as-of", "2026-11-18", "--check"]
+                        if json_output:
+                            args.append("--json")
+                        code, output = run_cli(args)
+                    self.assertEqual(code, 1)
+                    if json_output:
+                        report = json.loads(output)
+                        self.assertEqual(report["reviews"], 2)
+                        self.assertEqual(report["average_rating"], 4.0)
+                        invalid = [f for f in report["findings"]
+                                   if f["rule"] == "invalid-rating"]
+                        self.assertEqual(len(invalid), 1)
+                        self.assertEqual(invalid[0]["review"], "bad")
+                        product = report["per_product"][0]
+                        self.assertEqual(product["distribution"]["4"], 1)
+                        self.assertEqual(
+                            sum(product["distribution"].values()), 1)
+                    else:
+                        self.assertIn("ERROR [invalid-rating] bad:", output)
+                        self.assertIn("Reviews: 2,", output)
+                        self.assertIn("Average rating: 4.00", output)
 
 
 if __name__ == "__main__":

@@ -140,7 +140,7 @@ def parse_rating(text):
         value = float(text)
     except ValueError:
         return None
-    if value != int(value):
+    if not value.is_integer():
         return None
     value = int(value)
     if value < 1 or value > 5:

@@ -5,6 +5,10 @@
 * Split per-product unreplied negative counts by verified purchase
   in CLI text/JSON output and the web demo.
 
+
+* Treat non-finite ratings as invalid-rating findings instead
+  of aborting the audit before it can produce a report.
+
 ## 1.0.0 - 2026-11-20
 
 Initial release.

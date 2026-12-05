@@ -349,7 +349,9 @@ warnings-only file:
   audited on the fields that did parse, so one bad value
   never hides the other problems on the review. A review
   with an unreadable rating is left out of the average and
-  the per-product distribution.
+  the per-product distribution. Non-finite values such as
+  `NaN`, `Infinity`, and `1e309` are invalid ratings too;
+  they do not stop the remaining rows from being audited.
 * A negative review that the owner already replied to is
   clean, however old it is. A negative review with a
   pending or spam status is not counted as unreplied,
