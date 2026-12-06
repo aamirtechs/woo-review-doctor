@@ -433,10 +433,22 @@ function summarizeReviews(reviews, findings) {
 }
 function lowestRatedProduct(perProduct, minReviews) {
   var lowest = null;
+  var lowestWeighted = 0;
+  var lowestTotal = 0;
   perProduct.forEach(function (row) {
     var d = row.distribution;
-    if (row.reviews < minReviews || d["1"] + d["2"] + d["3"] + d["4"] + d["5"] === 0) return;
-    if (lowest === null || row.averageRating < lowest.averageRating) lowest = row;
+    var total = d["1"] + d["2"] + d["3"] + d["4"] + d["5"];
+    if (row.reviews < minReviews || total === 0) return;
+    var weighted = d["1"] + 2 * d["2"] + 3 * d["3"] + 4 * d["4"] + 5 * d["5"];
+    var isLower = lowest === null ||
+      weighted * lowestTotal < lowestWeighted * total ||
+      (weighted * lowestTotal === lowestWeighted * total &&
+        row.productId < lowest.productId);
+    if (isLower) {
+      lowest = row;
+      lowestWeighted = weighted;
+      lowestTotal = total;
+    }
   });
   return lowest;
 }

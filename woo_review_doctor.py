@@ -48,6 +48,7 @@ import csv
 import json
 import sys
 from datetime import datetime, timezone
+from fractions import Fraction
 
 __version__ = "1.0.0"
 
@@ -476,13 +477,21 @@ def summarize(reviews, findings, as_of,
             "per_product": per_product}
 
 
+def _unrounded_average(row):
+    """Compute the exact unrounded average rating from distribution."""
+    distribution = row["distribution"]
+    weighted = sum(int(star) * count for star, count in distribution.items())
+    total = sum(distribution.values())
+    return Fraction(weighted, total)
+
+
 def lowest_rated_product(per_product, min_reviews=DEFAULT_MIN_REVIEWS):
     """Return the lowest rated per-product row, or None.
 
     Only products with at least min_reviews reviews and at least
-    one valid rating are considered. Ties on the average rating
-    go to the product id that sorts first. Returns None when no
-    product qualifies.
+    one valid rating are considered. Ties on the unrounded average
+    rating go to the product id that sorts first. Returns None
+    when no product qualifies.
     """
     candidates = [row for row in per_product
                   if row["reviews"] >= min_reviews
@@ -490,7 +499,7 @@ def lowest_rated_product(per_product, min_reviews=DEFAULT_MIN_REVIEWS):
     if not candidates:
         return None
     return min(candidates,
-               key=lambda row: (row["average_rating"],
+               key=lambda row: (_unrounded_average(row),
                                 row["product_id"]))
 
 

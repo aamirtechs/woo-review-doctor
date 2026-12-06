@@ -532,6 +532,17 @@ class TestSummarize(unittest.TestCase):
         self.assertIsNone(doctor.lowest_rated_product(per_product, 7))
         self.assertIsNone(doctor.lowest_rated_product([], 0))
 
+    def test_lowest_rated_product_uses_unrounded_average(self):
+        per_product = [
+            {"product_id": "Product A", "reviews": 21,
+             "average_rating": 3.05,
+             "distribution": {"1": 0, "2": 0, "3": 20, "4": 1, "5": 0}},
+            {"product_id": "Product B", "reviews": 22,
+             "average_rating": 3.05,
+             "distribution": {"1": 0, "2": 0, "3": 21, "4": 1, "5": 0}}]
+        lowest = doctor.lowest_rated_product(per_product, 5)
+        self.assertEqual(lowest["product_id"], "Product B")
+
 
 class TestOutput(unittest.TestCase):
     def test_text_output_sample(self):
@@ -667,6 +678,33 @@ class TestOutput(unittest.TestCase):
         self.assertIn("Lowest rated product with at least 3 reviews: "
                       "P-203 Linen Cushion Cover, avg 1.00 from 3 "
                       "reviews\n", text)
+
+    def test_lowest_rated_product_unrounded_regression_cli(self):
+        body = HEADER
+        review_num = 1
+        for rating in ["3"] * 20 + ["4"]:
+            body += row(review_id="R-%d" % review_num,
+                        product="Product A", name="Product A",
+                        rating=rating,
+                        email="a%d@example.com" % review_num,
+                        replied="yes")
+            review_num += 1
+        for rating in ["3"] * 21 + ["4"]:
+            body += row(review_id="R-%d" % review_num,
+                        product="Product B", name="Product B",
+                        rating=rating,
+                        email="b%d@example.com" % review_num,
+                        replied="yes")
+            review_num += 1
+        path = write_csv(body)
+        try:
+            code, text = run_cli([path, "--as-of", "2026-11-18"])
+        finally:
+            os.unlink(path)
+        self.assertEqual(code, 0)
+        self.assertIn("Lowest rated product with at least 5 reviews: "
+                      "Product B Product B, avg 3.05 from 22 reviews\n",
+                      text)
 
     def test_json_keys_unchanged(self):
         base = os.path.dirname(os.path.dirname(
