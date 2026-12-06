@@ -245,6 +245,7 @@ function parseReviews(text, asOf) {
   var textCol = findColumn(header, ["review_text", "review", "comment", "content"]);
   var statusCol = findColumn(header, ["status", "comment_status", "review_status"]);
   var repliedCol = findColumn(header, ["replied", "owner_replied", "has_reply", "reply", "answered"]);
+  var verifiedCol = findColumn(header, ["verified_owner"]);
   var findings = [], reviews = [], seen = {};
   for (var i = 1; i < rows.length; i++) {
     var row = rows[i], lineNumber = i + 1;
@@ -300,6 +301,7 @@ function parseReviews(text, asOf) {
       date: reviewDate, dateRaw: dateRaw,
       status: statusCol ? cells[statusCol].toLowerCase() : "",
       replied: repliedCol ? parseReplied(cells[repliedCol]) : false,
+      verifiedOwner: verifiedCol ? parseReplied(cells[verifiedCol]) : false,
       line: lineNumber
     });
   }
@@ -409,12 +411,14 @@ function summarizeReviews(reviews, findings) {
     for (var i = 0; i < list.length; i++) {
       if (list[i].productName) { name = list[i].productName; break; }
     }
-    var unrepliedNegatives = list.filter(function (r) {
+    var negativeReviews = list.filter(function (r) {
       return r.status === "approved" && r.rating !== null && r.rating <= 2 && !r.replied;
-    }).length;
+    });
+    var unrepliedNegatives = negativeReviews.length;
+    var verifiedNegatives = negativeReviews.filter(function (r) { return r.verifiedOwner; }).length;
     return { productId: productId, productName: name, reviews: list.length,
       averageRating: pyRound(pAvg, 2), distribution: distribution,
-      unrepliedNegatives: unrepliedNegatives };
+      unrepliedNegatives: unrepliedNegatives, verifiedUnrepliedNegatives: verifiedNegatives };
   });
   return {
     reviews: reviews.length, findings: findings.length, errors: errors, warnings: warnings,
@@ -459,7 +463,7 @@ function formatText(findings, summary, minReviews) {
     var d = row.distribution;
     lines.push(row.productId + " " + (row.productName || "(no name)") + ": " + row.reviews +
       " reviews, avg " + fmtF(row.averageRating, 2) + ", 5:" + d["5"] + " 4:" + d["4"] +
-      " 3:" + d["3"] + " 2:" + d["2"] + " 1:" + d["1"] + ", unreplied negatives: " + row.unrepliedNegatives);
+      " 3:" + d["3"] + " 2:" + d["2"] + " 1:" + d["1"] + ", unreplied negatives: " + row.unrepliedNegatives + " (" + row.verifiedUnrepliedNegatives + " verified)");
   });
   if (summary.findings === 0) { lines.push(""); lines.push("All reviews clean."); }
   return lines.join("\n") + "\n";

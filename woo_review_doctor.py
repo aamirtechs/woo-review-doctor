@@ -234,6 +234,7 @@ def parse_csv(path, as_of):
         replied_column = find_column(
             header, ("replied", "owner_replied", "has_reply",
                      "reply", "answered"))
+        verified_column = find_column(header, ("verified_owner",))
         seen_ids = set()
         for line_number, row in enumerate(reader, start=2):
             if not row or all(not cell.strip() for cell in row):
@@ -303,6 +304,8 @@ def parse_csv(path, as_of):
                 "status": status,
                 "replied": (parse_replied(cells[replied_column])
                             if replied_column else False),
+                "verified_owner": (parse_replied(cells[verified_column])
+                                   if verified_column else False),
                 "line": line_number})
     return reviews, findings
 
@@ -442,11 +445,14 @@ def summarize(reviews, findings, as_of,
             if review["product_name"]:
                 name = review["product_name"]
                 break
-        unreplied_negatives = sum(
-            1 for review in product_reviews
+        negative_reviews = [
+            review for review in product_reviews
             if review["status"] == "approved"
             and review["rating"] is not None
-            and review["rating"] <= 2 and not review["replied"])
+            and review["rating"] <= 2 and not review["replied"]]
+        unreplied_negatives = len(negative_reviews)
+        verified_negatives = sum(
+            review.get("verified_owner", False) for review in negative_reviews)
         per_product.append({
             "product_id": product_id,
             "product_name": name,
@@ -455,7 +461,8 @@ def summarize(reviews, findings, as_of,
             "distribution": {"1": distribution[1], "2": distribution[2],
                              "3": distribution[3], "4": distribution[4],
                              "5": distribution[5]},
-            "unreplied_negatives": unreplied_negatives})
+            "unreplied_negatives": unreplied_negatives,
+            "verified_unreplied_negatives": verified_negatives})
     return {"reviews": len(reviews),
             "findings": len(findings),
             "errors": errors,
@@ -518,12 +525,13 @@ def render_text(reviews, findings, summary,
         distribution = row["distribution"]
         lines.append(
             "%s %s: %d reviews, avg %.2f, "
-            "5:%d 4:%d 3:%d 2:%d 1:%d, unreplied negatives: %d"
+            "5:%d 4:%d 3:%d 2:%d 1:%d, unreplied negatives: %d (%d verified)"
             % (row["product_id"], row["product_name"] or "(no name)",
                row["reviews"], row["average_rating"],
                distribution["5"], distribution["4"],
                distribution["3"], distribution["2"],
-               distribution["1"], row["unreplied_negatives"]))
+               distribution["1"], row["unreplied_negatives"],
+               row["verified_unreplied_negatives"]))
     if summary["findings"] == 0:
         lines.append("")
         lines.append("All reviews clean.")

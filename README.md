@@ -194,15 +194,15 @@ Average rating: 3.58, unreplied negative reviews: 7 (3 overdue), pending moderat
 Fake-review pattern findings: 18, products with too few reviews: 9
 
 Per-product rating summary:
-P-201 Wool Throw Blanket: 4 reviews, avg 2.25, 5:1 4:0 3:0 2:1 1:2, unreplied negatives: 3
-P-202 Ceramic Mug: 3 reviews, avg 4.33, 5:2 4:0 3:1 2:0 1:0, unreplied negatives: 0
-P-203 Linen Cushion Cover: 3 reviews, avg 1.00, 5:0 4:0 3:0 2:0 1:3, unreplied negatives: 3
-P-204 Oak Side Table: 2 reviews, avg 5.00, 5:2 4:0 3:0 2:0 1:0, unreplied negatives: 0
-P-205 Cotton Tote Bag: 4 reviews, avg 3.75, 5:1 4:2 3:0 2:1 1:0, unreplied negatives: 1
-P-206 Wool Scarf: 4 reviews, avg 5.00, 5:4 4:0 3:0 2:0 1:0, unreplied negatives: 0
-P-207 Desk Lamp: 3 reviews, avg 2.50, 5:0 4:1 3:0 2:0 1:1, unreplied negatives: 0
-P-208 Canvas Wall Art: 2 reviews, avg 4.00, 5:1 4:0 3:1 2:0 1:0, unreplied negatives: 0
-P-209 Leather Wallet: 1 reviews, avg 5.00, 5:1 4:0 3:0 2:0 1:0, unreplied negatives: 0
+P-201 Wool Throw Blanket: 4 reviews, avg 2.25, 5:1 4:0 3:0 2:1 1:2, unreplied negatives: 3 (3 verified)
+P-202 Ceramic Mug: 3 reviews, avg 4.33, 5:2 4:0 3:1 2:0 1:0, unreplied negatives: 0 (0 verified)
+P-203 Linen Cushion Cover: 3 reviews, avg 1.00, 5:0 4:0 3:0 2:0 1:3, unreplied negatives: 3 (0 verified)
+P-204 Oak Side Table: 2 reviews, avg 5.00, 5:2 4:0 3:0 2:0 1:0, unreplied negatives: 0 (0 verified)
+P-205 Cotton Tote Bag: 4 reviews, avg 3.75, 5:1 4:2 3:0 2:1 1:0, unreplied negatives: 1 (1 verified)
+P-206 Wool Scarf: 4 reviews, avg 5.00, 5:4 4:0 3:0 2:0 1:0, unreplied negatives: 0 (0 verified)
+P-207 Desk Lamp: 3 reviews, avg 2.50, 5:0 4:1 3:0 2:0 1:1, unreplied negatives: 0 (0 verified)
+P-208 Canvas Wall Art: 2 reviews, avg 4.00, 5:1 4:0 3:1 2:0 1:0, unreplied negatives: 0 (0 verified)
+P-209 Leather Wallet: 1 reviews, avg 5.00, 5:1 4:0 3:0 2:0 1:0, unreplied negatives: 0 (0 verified)
 ```
 
 The sample has 28 rows; the malformed row 27 is skipped,
@@ -236,7 +236,7 @@ Fake-review pattern findings: 0, products with too few reviews: 0
 Lowest rated product with at least 5 reviews: P-301 Wool Throw Blanket, avg 4.60 from 5 reviews
 
 Per-product rating summary:
-P-301 Wool Throw Blanket: 5 reviews, avg 4.60, 5:3 4:2 3:0 2:0 1:0, unreplied negatives: 0
+P-301 Wool Throw Blanket: 5 reviews, avg 4.60, 5:3 4:2 3:0 2:0 1:0, unreplied negatives: 0 (0 verified)
 
 All reviews clean.
 ```
@@ -263,7 +263,7 @@ Fake-review pattern findings: 0, products with too few reviews: 0
 Lowest rated product with at least 2 reviews: P-401 Cotton Tote Bag, avg 3.00 from 2 reviews
 
 Per-product rating summary:
-P-401 Cotton Tote Bag: 2 reviews, avg 3.00, 5:1 4:0 3:0 2:0 1:1, unreplied negatives: 1
+P-401 Cotton Tote Bag: 2 reviews, avg 3.00, 5:1 4:0 3:0 2:0 1:1, unreplied negatives: 1 (1 verified)
 ```
 
 A shorter reply window escalates the same review to an
@@ -284,7 +284,7 @@ Average rating: 3.00, unreplied negative reviews: 1 (1 overdue), pending moderat
 Fake-review pattern findings: 0, products with too few reviews: 1
 
 Per-product rating summary:
-P-401 Cotton Tote Bag: 2 reviews, avg 3.00, 5:1 4:0 3:0 2:0 1:1, unreplied negatives: 1
+P-401 Cotton Tote Bag: 2 reviews, avg 3.00, 5:1 4:0 3:0 2:0 1:1, unreplied negatives: 1 (1 verified)
 ```
 
 `--json` emits the summary and the findings as JSON, and
@@ -329,7 +329,8 @@ warnings-only file:
         "4": 0,
         "5": 1
       },
-      "unreplied_negatives": 1
+      "unreplied_negatives": 1,
+      "verified_unreplied_negatives": 1
     }
   ]
 }
@@ -380,13 +381,19 @@ warnings-only file:
   future-timestamp and overdue checks compare against the
   current time.
 
+The per-product summary splits unreplied negatives by verified purchase.
+The optional `verified_owner` column accepts `yes`, `true`, `1`, and `y`
+(case-insensitive); absent, empty, or other values mean unverified.
+JSON rows include `verified_unreplied_negatives`. Only approved, unanswered
+reviews rated 1 or 2 count in either total.
+
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-75 tests, all passing: timestamp and rating parsing,
+78 tests, all passing: timestamp and rating parsing,
 replied value parsing, header aliases and BOM handling,
 malformed rows, duplicate and missing review ids, missing
 product ids, invalid ratings and timestamps, future
@@ -397,7 +404,8 @@ identical-text matching, author bursts, few-reviews
 thresholds, summary totals and per-product distributions,
 text and JSON output, `--out` file output, `--reply-days`
 and `--min-reviews` flags, and `--check` and `--strict`
-exit codes. The same 75 tests pass under pytest.
+exit codes. The new cases cover verified purchase counts and missing values.
+Run `node tests/test_web_verified.cjs` for web/CLI parity checks.
 
 ## License
 

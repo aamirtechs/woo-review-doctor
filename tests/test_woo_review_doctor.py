@@ -705,5 +705,40 @@ class TestOutput(unittest.TestCase):
         self.assertEqual(code, 2)
 
 
+class TestVerifiedPurchase(unittest.TestCase):
+    def report(self, body):
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_csv(body, directory)
+            code, output = run_cli([path, '--as-of', '2026-11-18', '--json'])
+        self.assertEqual(code, 0)
+        return json.loads(output)
+
+    def test_sample_split(self):
+        path = os.path.join(os.path.dirname(__file__), '..', 'examples', 'reviews.csv')
+        _, output = run_cli([path, '--as-of', '2026-11-18', '--json'])
+        rows = {r['product_id']: r for r in json.loads(output)['per_product']}
+        self.assertEqual(rows['P-201']['verified_unreplied_negatives'], 3)
+        self.assertEqual(rows['P-203']['verified_unreplied_negatives'], 0)
+        _, text = run_cli([path, '--as-of', '2026-11-18'])
+        self.assertIn('unreplied negatives: 3 (3 verified)', text)
+        self.assertIn('unreplied negatives: 3 (0 verified)', text)
+
+    def test_only_unreplied_approved_negatives_count(self):
+        body = HEADER
+        for i, value in enumerate(('yes', 'TRUE', '1', 'y', '', 'no', 'maybe')):
+            body += row(review_id=str(i), rating='1', verified=value)
+        body += row(review_id='positive', rating='5')
+        body += row(review_id='replied', rating='1', replied='yes')
+        body += row(review_id='pending', rating='1', status='pending')
+        body += row(review_id='invalid', rating='bad')
+        report = self.report(body)['per_product'][0]
+        self.assertEqual(report['unreplied_negatives'], 7)
+        self.assertEqual(report['verified_unreplied_negatives'], 4)
+
+    def test_missing_verified_column_is_unverified(self):
+        report = self.report('review_id,product_id,rating,date,status\n1,p,1,2026-11-17,approved\n')
+        self.assertEqual(report['per_product'][0]['verified_unreplied_negatives'], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

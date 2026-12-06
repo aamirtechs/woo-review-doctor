@@ -7,6 +7,8 @@
   id, name, average rating, review count). The line is
   omitted when no product reaches the minimum, and the
   JSON output is unchanged.
+* Split per-product unreplied negative counts by verified purchase
+  in CLI text/JSON output and the web demo.
 
 ## 1.0.0 - 2026-11-20
 
