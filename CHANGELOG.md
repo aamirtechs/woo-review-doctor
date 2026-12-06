@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* The text summary names the lowest rated product among
+  products with at least `--min-reviews` reviews (product
+  id, name, average rating, review count). The line is
+  omitted when no product reaches the minimum, and the
+  JSON output is unchanged.
 * Split per-product unreplied negative counts by verified purchase
   in CLI text/JSON output and the web demo.
 
