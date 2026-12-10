@@ -49,7 +49,9 @@ reviews plugin, or a manual export. Columns used:
 `review_text` (or `review`), `date` (or `review_date`),
 `status`, `replied` (or `owner_replied`), and
 `verified_owner`. Extra columns are ignored, so a full
-reviews export works as-is. A UTF-8 BOM header is handled.
+reviews export works as-is. A UTF-8 BOM header is handled. Duplicate column names (after trimming
+whitespace) are rejected by both the CLI and web demo, so one column
+cannot silently overwrite another.
 Only `review_id`, `product_id`, `rating`, and `date` are
 required; the other columns are optional, and the checks
 that need a missing column are skipped.
@@ -416,7 +418,7 @@ reviews rated 1 or 2 count in either total.
 python3 -m unittest discover -s tests -v
 ```
 
-87 tests, all passing: timestamp and rating parsing,
+89 tests, all passing: timestamp and rating parsing,
 replied value parsing, header aliases and BOM handling,
 malformed rows, duplicate and missing review ids, missing
 product ids, invalid ratings and timestamps, future

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* Reject duplicate CSV column names in the CLI and web demo before
+  values can silently overwrite earlier columns.
+
 * Show an oldest-first reply queue in CLI text output and the web demo;
   keep undated reviews last and JSON output unchanged.
 

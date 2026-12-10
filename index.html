@@ -231,6 +231,11 @@ function parseReviews(text, asOf) {
   var rows = parseCsvRows(text || "");
   if (!rows.length) throw new Error("input is empty, no header row found");
   var header = rows[0].map(function (s) { return String(s).trim(); });
+  var seenColumns = new Set();
+  header.forEach(function (name) {
+    if (seenColumns.has(name)) throw new Error("input has duplicate column name: " + name);
+    seenColumns.add(name);
+  });
   var idCol = findColumn(header, ["review_id", "id", "comment_id"]);
   if (idCol === null) throw new Error("input has no review_id or id column (header is: " + header.join(", ") + ")");
   var productCol = findColumn(header, ["product_id", "product", "post_id"]);

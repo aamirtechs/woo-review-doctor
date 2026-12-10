@@ -198,6 +198,11 @@ def parse_csv(path, as_of):
             raise ValueError("%s is not a readable CSV file: %s"
                              % (path, exc))
         header = [name.strip() for name in header]
+        seen_columns = set()
+        for name in header:
+            if name in seen_columns:
+                raise ValueError("%s has duplicate column name: %s" % (path, name))
+            seen_columns.add(name)
         id_column = find_column(header, ("review_id", "id", "comment_id"))
         if id_column is None:
             raise ValueError(
